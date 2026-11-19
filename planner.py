@@ -7,7 +7,7 @@
 #   By: adrian <adrian@student.42.fr>                +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/11/06 12:04:51 by adrian              #+#    #+#            #
-#   Updated: 2026/11/13 20:15:44 by adrian             ###   ########.fr      #
+#   Updated: 2026/11/14 21:39:46 by adrian             ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -91,12 +91,18 @@ def simualtion(plan: Plan) -> Plan:
                         else:
                             next_park = street.park_a
                         if next_park == drone.next_park:
-                            drone.
+                            drone.position = next_park
                     drone.next_park.capacity -= 1
                 else:
                     continue
             else:
                 continue
+        if len(priority_parks_turn) > 0:
+            for park in priority_parks_turn:
+                if park.capacity > 0:
+                    plan.valid = False
+                    break¡
+                    
                     
     if plan.drones_finished != len(plan.drones):
         plan.valid = False
