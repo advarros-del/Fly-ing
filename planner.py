@@ -101,7 +101,7 @@ def simualtion(plan: Plan) -> Plan:
             for park in priority_parks_turn:
                 if park.capacity > 0:
                     plan.valid = False
-                    break¡
+                    break
                     
                     
     if plan.drones_finished != len(plan.drones):
