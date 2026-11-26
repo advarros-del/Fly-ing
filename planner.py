@@ -7,7 +7,7 @@
 #   By: adrian <adrian@student.42.fr>                +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/11/06 12:04:51 by adrian              #+#    #+#            #
-#   Updated: 2026/11/14 21:39:46 by adrian             ###   ########.fr      #
+#   Updated: 2026/11/26 10:11:51 by adrian             ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -20,10 +20,10 @@ def correct_steps(lst_rutes: list[Route], parks_dict: dict[str, Park]) -> list[R
                 continue
             elif current_park.zone == "normal" or current_park.zone == "priority":
                 step_coutner += 1
-                
             elif current_park.zone == "restricted":
                 step_coutner += 2
         route.min_steps = step_coutner
+
 
 def plan_generator(lst_rutes: list[Route], drones: list[Drone]) -> list[Plan]:
     lst_plans: list[Plan] = []
@@ -108,5 +108,5 @@ def simualtion(plan: Plan) -> Plan:
         plan.valid = False
     return plan 
         
-            
+        
     

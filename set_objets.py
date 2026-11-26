@@ -7,42 +7,41 @@
 #   By: adrian <adrian@student.42.fr>                +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/11/02 20:08:08 by adrian              #+#    #+#            #
-#   Updated: 2026/11/06 08:31:57 by adrian             ###   ########.fr      #
+#   Updated: 2026/11/27 00:26:40 by adrian             ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
- 
+import sys
+
 def set_hubs(checker_map: list[Parser]) -> list[Park]:
     lst_parks: list[Park] = []
-    aux_hub: Park = None
     for i in range(len(checker_map)):
-        if checker_map[i].thing == 'start_hub':
+        aux_hub: Park = Park(name="", coord_x=0, coord_y=0)
+        if checker_map[i].thing == 'start_hub:':
             aux_hub.start = True
             aux_hub.name = checker_map[i].name
             aux_hub.coord_x = checker_map[i].coord_x
             aux_hub.coord_y = checker_map[i].coord_y
-        elif checker_map[i].thing == 'end_hub':
+        elif checker_map[i].thing == 'end_hub:':
             aux_hub.end = True
             aux_hub.name = checker_map[i].name
             aux_hub.coord_x = checker_map[i].coord_x
             aux_hub.coord_y = checker_map[i].coord_y
-        elif checker_map[i].thing == 'hub':
+        elif checker_map[i].thing == 'hub:':
                 aux_hub.name = checker_map[i].name
                 aux_hub.coord_x = checker_map[i].coord_x
                 aux_hub.coord_y = checker_map[i].coord_y
-        checker_map[i].metadata.remove('[' and ']')
-        lst_metadatas: list[str] = checker_map[i].metadata.split(' ')
-        for metadata in lst_metadatas:
-            data: tuple[str, str] = metadata.split('=')
-            if data[0] == 'zone':
-                aux_hub.zone = data[1]
-            elif data[0] == 'color':
-                aux_hub.color = data[1]
-            elif data[0] == 'max_drones':
-                aux_hub.capacity = int(data[1])
-            else:
-                raise ValueError(f"Invalid input: unknown metadata '{data[0]}' for start_hub")
-        lst_parks.append(aux_hub)
+        if checker_map[i].thing in ['start_hub:', 'end_hub:', 'hub:'] and checker_map[i].metadata:
+            for the_tuple in checker_map[i].metadata:
+                if the_tuple[0] == 'zone':
+                    aux_hub.zone = the_tuple[1]
+                elif the_tuple[0] == 'color':
+                    aux_hub.color = the_tuple[1]
+                elif the_tuple[0] == 'max_drones' or the_tuple[0] == 'max_link_capacity':
+                    if not aux_hub.start and not aux_hub.end:
+                        aux_hub.capacity = the_tuple[1]
+        if checker_map[i].thing in ['start_hub:', 'end_hub:', 'hub:']:
+            lst_parks.append(aux_hub)
     return lst_parks
 
 def set_streets(checker_map: list[Parser], parks_dict: dict[str, Park]) -> list[Street]:
@@ -51,27 +50,22 @@ def set_streets(checker_map: list[Parser], parks_dict: dict[str, Park]) -> list[
     park_a: Park = None
     park_b: Park = None
     for i in range(len(checker_map)):
-        if checker_map[i].thing == 'connection':
-            checker_map[i].metadata = checker_map[i].metadata.strip()
-            lst_things: list[str] = checker_map[i].metadata.split(' ')
-            if len(lst_things) > 2:
-                raise ValueError(f"Invalid input: too many metadata for connection")
-            conexion: tuple[str, str] = lst_things[0].split('-')
+        if checker_map[i].thing == 'connection:':
+            conexion: tuple[str, str] = checker_map[i].name.split('-')
             if conexion[0] not in parks_dict or conexion[1] not in parks_dict:
                 raise ValueError(f"Invalid input: connection references unknown park(s)"
                                  f" '{conexion[0]}' or '{conexion[1]}'")
             park_a = parks_dict[conexion[0]]
             park_b = parks_dict[conexion[1]]
             aux_street = Street(park_a, park_b)
-            if len(lst_things) > 1:
-                lst_things[1] = lst_things[1].strip('[]')
-                metadatas:tuple[str, str] = lst_things[1].split('=')
-                if metadatas[0] != 'max_link_capacity' or not metadatas[1].isdigit():
-                    raise ValueError(f"Invalid input: unknown metadata for connection")
-                if metadatas[0] == 'max_link_capacity':
-                    aux_street.capacity = int(metadatas[1])
-                else:
-                    raise ValueError(f"Invalid input: unknown metadata '{metadatas[0]}' for connection")
+            if len(checker_map[i].metadata) >= 1:
+                for metadatas in checker_map[i].metadata:
+                    if metadatas[0] != 'max_link_capacity':
+                        raise ValueError(f"Invalid input: unknown metadata for connection")
+                    if metadatas[0] == 'max_link_capacity':
+                        aux_street.capacity = metadatas[1]
+                    else:
+                        raise ValueError(f"Invalid input: unknown metadata '{metadatas[0]}' for connection")
             park_a.connections.append(aux_street)
             park_b.connections.append(aux_street)
             lst_streets.append(aux_street)
@@ -87,34 +81,7 @@ def set_map(lst_parks: list[Park], lst_streets: list[Street], parks_dict: dict[s
             end_hub = park
     return Map(lst_parks, lst_streets, start_hub, end_hub)
 
-def find_rutes(the_map: Map) -> list[Rute]:
-    lst_rutes: list[Rute] = []
-    visited: set[Park] = set()
-    path: list[Park] = []
-    dfs(the_map.start_hub, the_map.end_hub, visited, path, lst_rutes)
-    if not lst_rutes:
-        raise ValueError("Invalid input: no valid routes found from start to end hub")
-    return lst_rutes
 
-
-def dfs(current: Park, end: Park, visited: set[Park], path: list[Park], lst_rutes: list[Rute], i: int = 1) -> None:
-    visited.add(current)
-    path.append(current)
-    if current == end:
-        lst_rutes.append(Rute(f"Rute {i}", len(path), path.copy()))
-        i += 1
-    else:
-        for street in current.connections:
-            next_park: Park = None
-            if street.park_a == current:
-                next_park = street.park_b
-            else:
-                next_park = street.park_a
-            if next_park.zone == "blocked" or next_park in visited:
-                continue
-            dfs(next_park, end, visited, path, lst_rutes, i)
-    path.pop()
-    visited.remove(current)
             
             
             

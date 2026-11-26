@@ -25,7 +25,8 @@ Instrucciones permanentes para trabajar en este proyecto.
 ## Flujo diario
 
 - Al empezar desde este directorio, leer `AGENTS.md`, `README.md` si existe y
-  consultar `flyin.pdf` cuando haga falta confirmar un requisito.
+  consultar `flying.pdf` (versión 3.1) cuando haga falta confirmar un
+  requisito.
 - No crear ni actualizar un archivo de progreso salvo que el usuario lo pida
   expresamente.
 - Antes de modificar algo, explicar brevemente qué se va a cambiar cuando la
@@ -48,6 +49,27 @@ Instrucciones permanentes para trabajar en este proyecto.
   los movimientos restringidos y los casos límite.
 - Respetar el formato de entrada y salida del enunciado. Los errores de
   parsing deben indicar la línea y la causa.
+
+## Reglas funcionales de la versión 3.1
+
+- Un mapa sintácticamente válido pero sin ruta entre inicio y destino no es un
+  error de parsing: informar claramente que no tiene solución.
+- Las decisiones de movimiento de un turno son simultáneas y se calculan desde
+  el estado al inicio de ese turno.
+- La capacidad liberada por un dron que sale de una zona o llega desde una
+  conexión restringida puede reutilizarse durante ese mismo turno. Un
+  movimiento restringido debe llegar al destino en el siguiente turno; no
+  puede esperar en la conexión.
+- Las zonas `priority` deben preferirse durante la búsqueda de rutas. No
+  convertir esta preferencia en una obligación de llenar esa ruta antes de
+  usar otras, salvo que una aclaración oficial o de evaluación lo exija.
+- La estrategia de planificación actual es buscar una ruta para cada dron
+  teniendo en cuenta reservas por turno y registrar sus recursos antes de
+  planificar el siguiente; no enumerar todas las distribuciones de drones
+  entre todas las rutas.
+- Para validar rendimiento, cumplir el límite de 25 % sobre el óptimo en cada
+  uno de los nueve mapas easy/medium/hard. El óptimo exacto es un bonus.
+- El mapa Challenger es opcional y no forma parte del objetivo actual.
 
 ## Contexto funcional
 

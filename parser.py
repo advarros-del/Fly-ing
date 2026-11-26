@@ -7,21 +7,48 @@
 #   By: adrian <adrian@student.42.fr>                +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/10/29 20:18:35 by adrian              #+#    #+#            #
-#   Updated: 2026/11/02 21:21:20 by adrian             ###   ########.fr      #
+#   Updated: 2026/11/26 23:59:25 by adrian             ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
 import sys
 
 class Parser:
-    def __init__(self, thing:str, name:str, line:int, coord_x :int, coord_y:int, metadata:str,):
+    def __init__(self,
+        thing:str,
+        name:str,
+        line:int,
+        coord_x :int,
+        coord_y:int,
+        metadata:list[tuple[str, str | int]], 
+        nb_drones:int = 0
+    ):
         self.thing = thing
-        self.name = name
         self.line = line
+        self.name = name
         self.coord_x = coord_x
         self.coord_y = coord_y
         self.metadata = metadata
-        self.ndrones = 0
+        self.ndrones = nb_drones
+        
+COLOURS: dict[str, str] = {
+    "green": "\033[92m",
+    "blue": "\033[94m",
+    "red": "\033[91m",
+    "orange": "\033[38;5;208m",
+    "yellow": "\033[93m",
+    "cyan": "\033[96m",
+    "purple": "\033[38;5;93m",
+    "brown": "\033[38;5;94m",
+    "gold": "\033[38;5;220m",
+    "lime": "\033[38;5;46m",
+    "magenta": "\033[95m",
+    "reset": "\033[0m",
+    "crimson": "\033[38;2;220;20;60m",
+    "darkred": "\033[38;2;139;0;0m",
+    "violet": "\033[38;2;143;0;255m",
+    "white": "\033[38;2;255;255;255m",
+    }
 
 def parser(file: list[str]) -> str:
     if line.strip() == '':
@@ -46,28 +73,54 @@ def multiple_spaces(line: str) -> bool:
         
         
 def parse_obj(line: str, i: int) -> Parser:
-    the_list: list[str] = line.split(' ')
-    if the_list[1] == '0' and len(the_list) == 3:
-        name:str = the_list[0]
-        line:int = int(the_list[1])
-        ndrones:int = int(the_list[2])
-        return Parser(name, line, 0, 0, '', ndrones)
-    elif not the_list[1] == '0' and len(the_list) == 5: 
-        raise ValueError("Invalid input: not right format")
-    elif the_list[1] == 'connection':
-        return Parser(the_list[0], i, 0, 0, 0, the_list[2]) 
-    else:
-        thing: str = the_list[0]
-        name: str = the_list[1]
-        coord_x: int = int(the_list[2])
-        coord_y: int = int(the_list[3])
-        metadata: str = the_list[4]
-        return Parser(name, i, coord_x, coord_y, metadata)
+    before, bracket, after = line.partition('[')
+    the_list: list[str] = before.split(' ')
+    if bracket:
+        the_list.append('[' + after)
+        for thing in the_list:
+            if thing == '':
+                the_list.remove(thing)
+    try:
+        if len(the_list) > 5:
+            raise ValueError(f"Invalid input: line {i} has too many arguments")
+        if the_list[0] == 'nb_drones:':
+            if len(the_list) != 2:
+                raise ValueError(f"Invalid input: line {i} has too many arguments for nb_drones")
+            name:str = the_list[0]
+            ndrones:int = int(the_list[1])
+            return Parser(name, '', i, 0, 0, [], ndrones)
+        elif the_list[0] == 'connection:':
+            if len(the_list) > 3:
+                raise ValueError(f"Invalid input: line {i} has too many arguments for connection")
+            if len(the_list) == 3:
+                metadata: list[tuple[str, str | int]] = parse_metadata(the_list[2])
+            else:
+                metadata: list[tuple[str, str | int]] = []            
+            if metadata is None:
+                raise ValueError(f"Invalid input: line {i} has invalid metadata format")
+            return Parser(the_list[0], the_list[1], i, 0, 0, metadata, 0)
+        else:
+            thing: str = the_list[0]
+            name: str = the_list[1]
+            coord_x: int = int(the_list[2])
+            coord_y: int = int(the_list[3])
+            if len(the_list) == 5:
+                metadata: list[tuple[str, str | int]] = parse_metadata(the_list[4])
+            else:
+                metadata: list[tuple[str, str | int]] = []
+            if metadata is None:
+                raise ValueError(f"Invalid input: line {i} has invalid metadata format")
+            return Parser(thing,name, i, coord_x, coord_y, metadata, 0)
+    except ValueError as e:
+        print(e)
+        sys.exit(1)
 
 def circuit_map(input_file: list[str]) -> list[Parser]:
     circuit: list[Parser] = []
+    i: int = 0
     for line in input_file:
-        circuit.append(parse_obj(line))
+        circuit.append(parse_obj(line, i))
+        i += 1
     return circuit
 
 def check_circuit(circuit: list[Parser]) -> None:
@@ -77,22 +130,52 @@ def check_circuit(circuit: list[Parser]) -> None:
                 raise ValueError("Invalid input: line 0 must have drones")
             if obj.line != 0 and obj.ndrones != 0:
                 raise ValueError("Invalid input: line not 0 cannot have drones")
-            if obj.thing not in ["nb_drones", "start_hub", "end_hub", "drone", "connection"]:
+            if obj.thing not in ["nb_drones:", "start_hub:", "end_hub:", "connection:", "hub:"]:
                 raise ValueError(f"Invalid input: unknown object name {obj.name} in line {obj.line}")
-            if obj.thing.endswith(":"):
-                raise ValueError(f"Invalid input: the line {obj.line} cannot end with ':' don't have the right format")
+            if not obj.thing.endswith(":"):
+                raise ValueError(f"Invalid input: the line {obj.line} has to end with"
+                " ':' don't have the right format")
             if int(obj.coord_x) < 0 or int(obj.coord_y) < 0:
                 raise ValueError(f"Invalid input: the line {obj.line} has negative coordinates")
-            if not obj.metadata.startswith("[") or not obj.metadata.endswith("]"):
-                raise ValueError(f"Invalid input: the line {obj.line} has invalid metadata format")
     except ValueError as e:
         print(e)
+        sys.exit(1)
     check_unique_name(circuit)
     check_unique_coordinates(circuit)
     check_unique_start_end(circuit)
-    exit(1)
 
 
+def parse_metadata(metadata: str) -> list[tuple[str, str | int]]:
+    metadata_list: list[tuple[str, str | int]] = []
+    aux_list: list[str] = []
+    try:
+        if not metadata.startswith("[") or not metadata.endswith("]"):
+            raise ValueError(f"Invalid input: metadata '{metadata}' is not in the format [key=value ...]")
+        metadata = metadata[1:-1].strip()
+        if metadata == "":
+            return None
+        aux_list: list[str] = metadata.split(' ')
+        for metadata_str in aux_list:
+            if '=' not in metadata_str:
+                raise ValueError(f"Invalid input: metadata '{metadata_str}' is not in the format key=value")
+            key, value = metadata_str.split('=')
+            if key == 'max_drones':
+                    value = int(value)
+            if key == 'max_link_capacity':
+                value = int(value)
+            if key not in ['zone', 'color', 'max_drones', 'max_link_capacity']:
+                raise ValueError(f"Invalid input: unknown metadata '{key}'")
+            if (key == 'max_drones' or key == 'max_link_capacity') and value <= 0:
+                raise ValueError(f"Invalid input: metadata '{key}' cannot have negative value")
+            if key == 'zone' and value not in ['normal', 'restricted', 'priority', 'blocked']:
+                raise ValueError(f"Invalid input: metadata '{key}' has invalid value '{value}'")
+            if key == 'color' and value not in COLOURS:
+                value = "white"
+            metadata_list.append((key, value))
+        return metadata_list
+    except ValueError as e:
+        print(e)
+        sys.exit(1)
 
         
             
