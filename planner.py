@@ -7,7 +7,7 @@
 #   By: adrian <adrian@student.42.fr>                +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/11/06 12:04:51 by adrian              #+#    #+#            #
-#   Updated: 2026/11/26 10:11:51 by adrian             ###   ########.fr      #
+#   Updated: 2026/11/29 19:34:19 by adrian             ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -42,6 +42,9 @@ def plan_generator(lst_rutes: list[Route], drones: list[Drone]) -> list[Plan]:
         distribute_drones(0, len(drones))
     return lst_plans
 
+
+def dikstra_find_path(start_park: Park, end_park: Park) -> None:
+    best_way: dict
 
 def simualtion(plan: Plan) -> Plan:
     plan_backup: Plan = plan

@@ -7,10 +7,11 @@
 #   By: adrian <adrian@student.42.fr>                +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/10/29 19:42:53 by adrian              #+#    #+#            #
-#   Updated: 2026/11/26 11:21:46 by adrian             ###   ########.fr      #
+#   Updated: 2026/11/29 22:13:39 by adrian             ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
+import sys
 class Drone:
     def __init__(self):
         self.id = id
@@ -24,7 +25,19 @@ class Street:
         self.park_a: Park = park_a
         self.park_b: Park = park_b
         self.capacity: int = capacity
-
+    
+    def get_other_park(self, current_park: 'Park') -> 'Park':
+        try:
+            if self.park_a == current_park:
+                return self.park_b
+            elif self.park_b == current_park:
+                return self.park_a
+            else:
+                raise ValueError(f"Current park '{current_park.name}' is not part of the street connecting '{street.park_a.name}' and '{street.park_b.name}'")
+        except ValueError as e:
+            print(e)
+            sys.exit(1)
+            
 class Park:
     def __init__(self,
         name: str,
