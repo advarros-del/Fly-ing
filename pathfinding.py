@@ -7,14 +7,16 @@
 #   By: adrian <adrian@student.42.fr>                +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/11/29 19:36:30 by adrian              #+#    #+#            #
-#   Updated: 2026/11/29 22:21:31 by adrian             ###   ########.fr      #
+#   Updated: 2026/12/08 13:54:07 by adrian             ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
 class Pathfinding:
-    def __init__(self, parks: list[Park], streets: list[Street]):
+    def __init__(self, parks: list[Park], streets: list[Street],):
         self.parks = parks
         self.streets = streets
+
+        
         
     @staticmethod
     def priorities(zone: str) -> int:
@@ -26,28 +28,48 @@ class Pathfinding:
             return 2
     
 
-
-    def dikstra_find_path(start: Park, end: Park) -> list[Park] | None:
-        best: dict[Park, int] = {start: 0}
-        last_park: dict[Park, Park] = {} 
-        heap: list[tuple[int, Park]] = [(0, start)]
-
-        while heap:
-            current_cost, current_park = heapq.heappop(heap)
-            if current_park > best[current_park]:
-                continue
-            if current_park == end:
-                return reconstruct_path(last_park, end, start)
-            for conection in current_park.connections:
-                neighbor: Park = conection.get_other_park(current_park)
-                zone = neighbor.zone
-                if zone == "blocked":
+    def Dijkstra_thing(
+        self, turn: int, start_hub: Park, end_hub: Park, drone: Drone) -> Optional[list[tuple[str, int]]]:
+        """Dijkstra search the path given the space available during the turn.
+        Returns a list of tuples: (hub_name, turn_to_land)
+        """
+        queue = [(0, start_hub, turn)]
+        initial_state: tuple[Park, int] = (start_hub, turn)
+        parent: dict[tuple[Park, int], tuple[Park, int] | None] = {initial_state: None}
+        priority_counter: dict[tuple[Park, int], int] = {initial_state: 0}
+        arrival_turn_at_node = {start_hub: turn}
+        cost_to_node: dict[tuple[Park, int], int] = {initial_state: 0}
+        while queue:
+            queue.sort(key=lambda x: x[0])
+            current_cost, current, current_turn = queue.pop(0)
+            current_state: tuple[Park, int] = (current, current_turn)
+            if current == end_hub:
+                path = []
+                node: Optional[str] = end_hub
+                while node is not None:
+                    path.append((node, arrival_turn_at_node[node]))
+                    node = parent[node]
+                return path[::-1]
+            for street in current.connections:
+                neighbour: Park = street.get_other_park(current)
+                if neighbour.zone == "blocked":
                     continue
-                new_cost = current_cost + self.priorities(zone)
-                if neighbor not in best or new_cost < best[neighbor]:
-                    best[neighbor] = new_cost
-                    last_park[neighbor] = current_park
-                    heapq.heappush(heap, (new_cost, neighbor))
+                next_turn = current_turn + self.priorities(neighbour.zone)
+                if street.is_there_capacity(current_turn, drone) <= 0:
+                    continue
+                if neighbour not in (end_hub, start_hub):
+                    if neighbour.is_there_capacity(next_turn, drone) <= 0:
+                        continue
+                if neighbour.zone == "priority":
+                    priority_counter[
+                        (neighbour, next_turn)] = priority_counter.get((current, current_turn), 0) + 1
+                new_cost = current_cost + movement_weight
+                if (neighbour not in cost_to_node or
+                        new_cost < cost_to_node[neighbour]):
+                    cost_to_node[neighbour] = new_cost
+                    arrival_turn_at_node[neighbour] = next_turn
+                    parent[neighbour] = current
+                    queue.append((new_cost, neighbour, next_turn))
         return None
 
     def reconstruct_path(last_park: dict[Park, Park], end: Park, start: Park) -> list[Park]:

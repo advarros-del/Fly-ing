@@ -68,15 +68,25 @@ la búsqueda exhaustiva de todos los planes.
 
 ## Decisiones de diseño vigentes
 
-- Mantener el modelo `Park`, `Street`, `Map`, `Route`/`Rute`, `Drone` y
-  `Plan` solo cuando cada clase tenga una responsabilidad útil en el diseño
-  secuencial. `Route`/`Rute` y `Plan` podrían dejar de ser necesarios si el
-  dron guarda su propio itinerario temporal.
+- Mantener el modelo `Park`, `Street`, `Map`, `Drone` y `Plan` solo cuando
+  cada clase tenga una responsabilidad útil en el diseño secuencial. La nueva
+  clase `Pathfinding` sustituye la responsabilidad anterior de `Rute`; revisar
+  si `Plan` sigue siendo necesario cuando el itinerario temporal esté definido.
 - Sustituir la enumeración DFS de todas las rutas y todas las distribuciones
   por búsqueda de camino para un dron, reserva temporal de recursos y
   planificación secuencial del siguiente dron.
 - Las reservas de zonas y conexiones deben estar indexadas por turno; no
   reducir permanentemente la capacidad del objeto `Park` o `Street`.
+- `Park.capacity` y `Street.capacity` son límites fijos. La ocupación y las
+  reservas se consultan por turno, porque un único contador `occupied` no
+  representa la disponibilidad futura.
+- En un movimiento normal, la conexión se usa durante ese turno y el destino
+  ocupa capacidad de parque al llegar. Hacia una zona `restricted`, el dron
+  permanece en tránsito por la conexión y debe llegar en el turno siguiente;
+  la conexión se libera al llegar y puede reutilizarse durante ese mismo turno.
+- Evaluar los movimientos de cada turno simultáneamente: contar las salidas
+  que liberan capacidad y las entradas/llegadas que la consumen, sin que la
+  disponibilidad dependa del orden de iteración de los drones.
 - Planificar cada dron con una búsqueda Dijkstra adaptada a duración de
   movimientos, disponibilidad temporal y preferencia `priority`. La simulación
   final debe respetar decisiones simultáneas, capacidad liberada en el turno y
@@ -99,16 +109,24 @@ la búsqueda exhaustiva de todos los planes.
    - Decidir si `Rute` y `Plan` se eliminan o si se reutilizan para guardar el
      itinerario temporal de cada dron.
 3. **Diseñar disponibilidad y reservas temporales**
-   - Consultar capacidad libre de un `Park` y un `Street` para un turno.
-   - Reservar plazas de cada recurso por turno, sin mutar su capacidad base.
-   - Definir cómo se representa el tránsito de dos turnos hacia `restricted`.
+   - Mantener `Park.capacity` y `Street.capacity` como capacidades base
+     inmutables y consultar reservas/ocupación por turno.
+   - En cada turno, calcular conjuntamente las plazas liberadas por salidas y
+     las consumidas por entradas y llegadas.
+   - Un movimiento normal reserva la conexión durante el turno de cruce; un
+     tránsito hacia `restricted` mantiene ocupada la conexión hasta la llegada
+     obligatoria del turno siguiente, cuando se libera y puede reutilizarse.
 4. **Implementar Dijkstra adaptado**
-   - Encontrar un camino desde el inicio/posición del dron hasta el destino.
-   - Usar costes de entrada: normal/priority = 1 y restricted = 2.
-   - Preferir `priority` según el enunciado sin sustituir el coste real por una
-     penalización arbitraria.
-   - Incorporar disponibilidad temporal; revisar si el estado de búsqueda
-     necesita distinguir zona y turno de llegada.
+   - Primero estabilizar y comprobar la versión simple de Dijkstra y la
+     reconstrucción del camino.
+   - Ampliar el estado de búsqueda para distinguir el parque y el turno de
+     llegada; añadir la opción de esperar un turno cuando sea legal.
+   - Comparar alternativas por tiempo de llegada teniendo en cuenta la
+     disponibilidad por turno de parques y conexiones.
+   - Usar costes de entrada: normal/priority = 1 y restricted = 2; preferir
+     `priority` como criterio de desempate, sin cambiar los costes reales.
+   - Representar el tránsito `restricted` de forma que el dron llegue en el
+     siguiente turno y no pueda esperar en la conexión.
 5. **Planificar drones secuencialmente**
    - Para cada dron, buscar camino a partir de su turno de salida.
    - Si no hay camino temporalmente disponible, avanzar el turno de salida y
