@@ -7,7 +7,7 @@
 #   By: adrian <adrian@student.42.fr>                +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/11/29 19:36:30 by adrian              #+#    #+#            #
-#   Updated: 2026/12/08 13:54:07 by adrian             ###   ########.fr      #
+#   Updated: 2026/12/09 23:00:36 by adrian             ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -29,27 +29,40 @@ class Pathfinding:
     
 
     def Dijkstra_thing(
-        self, turn: int, start_hub: Park, end_hub: Park, drone: Drone) -> Optional[list[tuple[str, int]]]:
-        """Dijkstra search the path given the space available during the turn.
-        Returns a list of tuples: (hub_name, turn_to_land)
-        """
+        self, turn: int, start_hub: Park, end_hub: Park, drone: Drone) -> Optional[list[tuple[Park, int]]]:
         queue = [(0, start_hub, turn)]
         initial_state: tuple[Park, int] = (start_hub, turn)
         parent: dict[tuple[Park, int], tuple[Park, int] | None] = {initial_state: None}
         priority_counter: dict[tuple[Park, int], int] = {initial_state: 0}
-        arrival_turn_at_node = {start_hub: turn}
         cost_to_node: dict[tuple[Park, int], int] = {initial_state: 0}
         while queue:
-            queue.sort(key=lambda x: x[0])
+            queue.sort(
+                key=lambda x: (x[0], -priority_counter[(x[1], x[2])]))
             current_cost, current, current_turn = queue.pop(0)
             current_state: tuple[Park, int] = (current, current_turn)
             if current == end_hub:
-                path = []
-                node: Optional[str] = end_hub
-                while node is not None:
-                    path.append((node, arrival_turn_at_node[node]))
-                    node = parent[node]
+                path: list[tuple[Park, int]] = []
+                state: tuple[Park, int] | None = current_state
+                while state is not None:
+                    path.append(state)
+                    state = parent[state]
                 return path[::-1]
+            if (current_turn - turn) < 1000:
+                wait_turn = current_turn + 1
+                wait_state = (current, wait_turn)
+                if current.is_there_capacity(wait_turn, drone) > 0:
+                    if (
+                        wait_state not in cost_to_node
+                        or current_cost + 1 < cost_to_node[wait_state] 
+                        or current_cost + 1 == cost_to_node[wait_state]
+                        and priority_counter[current_state] > priority_counter[wait_state] 
+                    ):
+                        cost_to_node[wait_state] = current_cost + 1
+                        priority_counter[wait_state] = priority_counter[current_state]
+                        parent[wait_state] = current_state
+                        queue.append((current_cost + 1, current, current_turn + 1))
+                
+                
             for street in current.connections:
                 neighbour: Park = street.get_other_park(current)
                 if neighbour.zone == "blocked":
@@ -60,15 +73,23 @@ class Pathfinding:
                 if neighbour not in (end_hub, start_hub):
                     if neighbour.is_there_capacity(next_turn, drone) <= 0:
                         continue
+                next_state = (neighbour, next_turn)
+                new_cost = next_turn - turn
+
+                new_priority_count = priority_counter[current_state]
                 if neighbour.zone == "priority":
-                    priority_counter[
-                        (neighbour, next_turn)] = priority_counter.get((current, current_turn), 0) + 1
-                new_cost = current_cost + movement_weight
-                if (neighbour not in cost_to_node or
-                        new_cost < cost_to_node[neighbour]):
-                    cost_to_node[neighbour] = new_cost
-                    arrival_turn_at_node[neighbour] = next_turn
-                    parent[neighbour] = current
+                    new_priority_count += 1
+                if (
+                    next_state not in cost_to_node
+                    or new_cost < cost_to_node[next_state]
+                    or (
+                        new_cost == cost_to_node[next_state]
+                        and new_priority_count > priority_counter[next_state]
+                    )
+                ):
+                    cost_to_node[next_state] = new_cost
+                    priority_counter[next_state] = new_priority_count
+                    parent[next_state] = current_state
                     queue.append((new_cost, neighbour, next_turn))
         return None
 
