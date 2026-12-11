@@ -7,7 +7,7 @@
 #   By: adrian <adrian@student.42.fr>                +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/12/04 12:29:36 by adrian              #+#    #+#            #
-#   Updated: 2026/12/08 13:07:36 by adrian             ###   ########.fr      #
+#   Updated: 2026/12/11 21:31:16 by adrian             ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -74,3 +74,34 @@ class Park:
                 reserved_by_others += 1
         free_capacity = self.capacity - reserved_by_others
         return free_capacity
+    
+    def set_hubs(checker_map: list[Parser]) -> list[Park]:
+        lst_parks: list[Park] = []
+        for i in range(len(checker_map)):
+            aux_hub: Park = Park(name="", coord_x=0, coord_y=0)
+            if checker_map[i].thing == 'start_hub:':
+                aux_hub.start = True
+                aux_hub.name = checker_map[i].name
+                aux_hub.coord_x = checker_map[i].coord_x
+                aux_hub.coord_y = checker_map[i].coord_y
+            elif checker_map[i].thing == 'end_hub:':
+                aux_hub.end = True
+                aux_hub.name = checker_map[i].name
+                aux_hub.coord_x = checker_map[i].coord_x
+                aux_hub.coord_y = checker_map[i].coord_y
+            elif checker_map[i].thing == 'hub:':
+                    aux_hub.name = checker_map[i].name
+                    aux_hub.coord_x = checker_map[i].coord_x
+                    aux_hub.coord_y = checker_map[i].coord_y
+            if checker_map[i].thing in ['start_hub:', 'end_hub:', 'hub:'] and checker_map[i].metadata:
+                for the_tuple in checker_map[i].metadata:
+                    if the_tuple[0] == 'zone':
+                        aux_hub.zone = the_tuple[1]
+                    elif the_tuple[0] == 'color':
+                        aux_hub.color = the_tuple[1]
+                    elif the_tuple[0] == 'max_drones' or the_tuple[0] == 'max_link_capacity':
+                        if not aux_hub.start and not aux_hub.end:
+                            aux_hub.capacity = the_tuple[1]
+            if checker_map[i].thing in ['start_hub:', 'end_hub:', 'hub:']:
+                lst_parks.append(aux_hub)
+        return lst_parks

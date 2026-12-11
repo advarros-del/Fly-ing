@@ -2,22 +2,32 @@
 # ########################################################################### #
 #   shebang: 1                                                                #
 #                                                          :::      ::::::::  #
-#   pathfinding.py                                       :+:      :+:    :+:  #
+#   planner.py                                           :+:      :+:    :+:  #
 #                                                      +:+ +:+         +:+    #
 #   By: adrian <adrian@student.42.fr>                +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
-#   Created: 2026/11/29 19:36:30 by adrian              #+#    #+#            #
-#   Updated: 2026/12/09 23:00:36 by adrian             ###   ########.fr      #
+#   Created: 2026/11/06 12:04:51 by adrian              #+#    #+#            #
+#   Updated: 2026/12/11 21:48:28 by adrian             ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
-class Pathfinding:
-    def __init__(self, parks: list[Park], streets: list[Street],):
+class Simulation:
+    def __init__(self,
+    turns: int, 
+    drones: list[Drone], 
+    parks: list[Park], 
+    streets: list[Street]):
+        self.turns: int = turns
+        self.drones: list[Drone] = []
+        self.drones_finished: list[Drone] = []
+        self.drones_position: list[Drone] = []
+        self.drones_crossing: list[Drone] = []
+        self.movements: list[tuple[Drone, Park]] = []
+        self.valid: bool = True
+        self.turns_finished: int = 0
         self.parks = parks
         self.streets = streets
-
-        
-        
+    
     @staticmethod
     def priorities(zone: str) -> int:
         if zone == "priority":
@@ -26,8 +36,13 @@ class Pathfinding:
             return 1
         elif zone == "restricted":
             return 2
+    @staticmethod
+    def turn_finished(plan: Plan) -> bool:
+        for drone in plan.drones:
+            if drone.moved == False and drone.finished == False:
+                return False
+        return True
     
-
     def Dijkstra_thing(
         self, turn: int, start_hub: Park, end_hub: Park, drone: Drone) -> Optional[list[tuple[Park, int]]]:
         queue = [(0, start_hub, turn)]
@@ -61,8 +76,6 @@ class Pathfinding:
                         priority_counter[wait_state] = priority_counter[current_state]
                         parent[wait_state] = current_state
                         queue.append((current_cost + 1, current, current_turn + 1))
-                
-                
             for street in current.connections:
                 neighbour: Park = street.get_other_park(current)
                 if neighbour.zone == "blocked":
@@ -92,12 +105,26 @@ class Pathfinding:
                     parent[next_state] = current_state
                     queue.append((new_cost, neighbour, next_turn))
         return None
+    
 
-    def reconstruct_path(last_park: dict[Park, Park], end: Park, start: Park) -> list[Park]:
-        path: list[Park] = []
-        current_park: Park = end
-        while current_park != start:
-            path.append(current_park)
-            current_park = last_park[current_park] 
-        path.append(start)
-        return path[::-1]
+    def sim_planv2(plan: Plan) -> None:
+        turns: int = 0
+        pathfinding = Pathfinding(plan.parks, plan.streets)
+        while len(plan.drones_finished) < len(plan.drones):
+            turns += 1
+            while turn_finished == False: 
+                for drone in plan.drones:
+                    if drone in plan.drones_finished or drone.moved:
+                        continue
+                    if drone.position == Street:
+                        drone.next_park.occupancy -= 1
+                        drone.position = drone.next_park
+                        printer(drone, turns, drone.position)
+                    drone.next_park = pathfinding.dikstra_find_path(drone.position, plan.end_hub, drone)[1]
+                    if drone.next_park is None:
+                        plan.valid = False
+                        return
+                
+
+        
+    
