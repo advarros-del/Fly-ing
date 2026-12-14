@@ -7,7 +7,7 @@
 #   By: adrian <adrian@student.42.fr>                +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/11/02 18:47:01 by adrian              #+#    #+#            #
-#   Updated: 2026/12/11 21:31:37 by adrian             ###   ########.fr      #
+#   Updated: 2026/12/14 19:40:57 by adrian             ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -36,7 +36,8 @@ class Street:
             elif self.park_b == current_park:
                 return self.park_a
             else:
-                raise ValueError(f"Current park '{current_park.name}' is not part of the street connecting '{street.park_a.name}' and '{street.park_b.name}'")
+                raise ValueError(
+                    f"Current park '{current_park.name}' is not part of the street connecting '{street.park_a.name}' and '{street.park_b.name}'")
         except ValueError as e:
             print(e)
             sys.exit(1)
@@ -55,7 +56,9 @@ class Street:
             return len(self.reserved[turn]) >= self.capacity
         return False
 
-    def set_streets(checker_map: list[Parser], parks_dict: dict[str, Park]) -> list[Street]:
+    
+    @classmethod
+    def set_streets(cls, checker_map: list[Parser], parks_dict: dict[str, Park]) -> list[Street]:
         lst_streets: list[Street] = []
         aux_street: Street = None
         park_a: Park = None
@@ -68,7 +71,7 @@ class Street:
                                     f" '{conexion[0]}' or '{conexion[1]}'")
                 park_a = parks_dict[conexion[0]]
                 park_b = parks_dict[conexion[1]]
-                aux_street = Street(park_a, park_b)
+                aux_street = cls(park_a, park_b)
                 if len(checker_map[i].metadata) >= 1:
                     for metadatas in checker_map[i].metadata:
                         if metadatas[0] != 'max_link_capacity':
@@ -76,7 +79,8 @@ class Street:
                         if metadatas[0] == 'max_link_capacity':
                             aux_street.capacity = metadatas[1]
                         else:
-                            raise ValueError(f"Invalid input: unknown metadata '{metadatas[0]}' for connection")
+                            raise ValueError(
+                                f"Invalid input: unknown metadata '{metadatas[0]}' for connection")
                 park_a.connections.append(aux_street)
                 park_b.connections.append(aux_street)
                 lst_streets.append(aux_street)

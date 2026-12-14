@@ -7,7 +7,7 @@
 #   By: adrian <adrian@student.42.fr>                +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/10/29 19:42:53 by adrian              #+#    #+#            #
-#   Updated: 2026/12/11 21:43:44 by adrian             ###   ########.fr      #
+#   Updated: 2026/12/11 23:06:20 by adrian             ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -20,5 +20,7 @@ class Drone:
         self.finished: bool = False
         self.moved: bool = False
         self.waiting: bool = False
+        self.path: list[tuple[Park, int]] | None = None
+        self.completed: bool = False
 
 

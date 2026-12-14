@@ -7,11 +7,11 @@
 #   By: adrian <adrian@student.42.fr>                +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/11/02 13:35:26 by adrian              #+#    #+#            #
-#   Updated: 2026/12/02 18:30:08 by adrian             ###   ########.fr      #
+#   Updated: 2026/12/14 19:43:06 by adrian             ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
-from parser import parser, parse_obj,Parser, circuit_map, chek_circuit
+import parser, simulation, hub, street, objets
 
 def main():
     i: int = 0
@@ -30,12 +30,14 @@ def main():
     for i in range(len(checker_map)):
         if checker_map[i].thing == 'connection':
             lst_streets.append(Street(checker_map[i].name, checker_map[i].line))
-    lst_parks: list[Park] = set_hubs(checker_map)
+    lst_parks: list[Park] = hub.Park.set_hubs(checker_map)
     parks_dict: dict[str, Park] = {}
     for park in lst_parks:
         parks_dict[park.name] = park
-    lst_streets = set_streets(checker_map, parks_dict)
+    lst_streets = street.Street.set_streets(checker_map, parks_dict)
     the_map: map = set_map(lst_parks, lst_streets, parks_dict)
+    the_simulation: Simulation = simulation.Simulation(lst_drones, lst_parks, lst_streets, the_map)
+    the_simulation.run_simulation()
     
     
 

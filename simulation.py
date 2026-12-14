@@ -2,23 +2,23 @@
 # ########################################################################### #
 #   shebang: 1                                                                #
 #                                                          :::      ::::::::  #
-#   planner.py                                           :+:      :+:    :+:  #
+#   simulation.py                                        :+:      :+:    :+:  #
 #                                                      +:+ +:+         +:+    #
 #   By: adrian <adrian@student.42.fr>                +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/11/06 12:04:51 by adrian              #+#    #+#            #
-#   Updated: 2026/12/11 21:48:28 by adrian             ###   ########.fr      #
+#   Updated: 2026/12/14 19:16:46 by adrian             ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
 class Simulation:
     def __init__(self,
-    turns: int, 
     drones: list[Drone], 
     parks: list[Park], 
-    streets: list[Street]):
-        self.turns: int = turns
-        self.drones: list[Drone] = []
+    streets: list[Street],
+    game_map: Map):
+        self.turns: int = 0
+        self.drones: list[Drone] = drones
         self.drones_finished: list[Drone] = []
         self.drones_position: list[Drone] = []
         self.drones_crossing: list[Drone] = []
@@ -27,6 +27,7 @@ class Simulation:
         self.turns_finished: int = 0
         self.parks = parks
         self.streets = streets
+        self.game_map = game_map
     
     @staticmethod
     def priorities(zone: str) -> int:
@@ -36,14 +37,8 @@ class Simulation:
             return 1
         elif zone == "restricted":
             return 2
-    @staticmethod
-    def turn_finished(plan: Plan) -> bool:
-        for drone in plan.drones:
-            if drone.moved == False and drone.finished == False:
-                return False
-        return True
     
-    def Dijkstra_thing(
+    def dijkstra_thing(
         self, turn: int, start_hub: Park, end_hub: Park, drone: Drone) -> Optional[list[tuple[Park, int]]]:
         queue = [(0, start_hub, turn)]
         initial_state: tuple[Park, int] = (start_hub, turn)
@@ -81,7 +76,10 @@ class Simulation:
                 if neighbour.zone == "blocked":
                     continue
                 next_turn = current_turn + self.priorities(neighbour.zone)
-                if street.is_there_capacity(current_turn, drone) <= 0:
+                if any(
+                    street.is_there_capacity(transit_turn, drone) <= 0
+                    for transit_turn in range(current_turn, next_turn)
+                ):
                     continue
                 if neighbour not in (end_hub, start_hub):
                     if neighbour.is_there_capacity(next_turn, drone) <= 0:
@@ -106,25 +104,68 @@ class Simulation:
                     queue.append((new_cost, neighbour, next_turn))
         return None
     
+    @staticmethod
+    def reservation_check(drone: Drone)-> None:
+        for i in range(len(drone.path) - 1):
+            current_park, current_turn = drone.path[i]
+            next_park, next_turn = drone.path[i + 1]
+            if current_park == next_park:
+                current_park.reserve_park(drone, next_turn)
+                continue
+            for street in current_park.connections:
+                if street.get_other_park(current_park) == next_park:
+                    for transit_turn in range(current_turn, next_turn):
+                        street.reserve_street(drone, transit_turn)
+                    break
+            if not (next_park.start or next_park.end):
+                next_park.reserve_park(drone, next_turn)
 
-    def sim_planv2(plan: Plan) -> None:
-        turns: int = 0
-        pathfinding = Pathfinding(plan.parks, plan.streets)
-        while len(plan.drones_finished) < len(plan.drones):
-            turns += 1
-            while turn_finished == False: 
-                for drone in plan.drones:
-                    if drone in plan.drones_finished or drone.moved:
+    def run_simulation(self) -> None:
+        for drone in self.drones:
+            drone.path = self.dijkstra_thing(
+                self.turns, self.game_map.start_hub, self.game_map.end_hub, drone)
+            if drone.path is None:
+                self.valid = False
+                return
+            drone.position = self.game_map.start_hub
+            drone.next_park = drone.path[1][0]
+            self.reservation_check(drone)
+        while len(self.drones_finished) < len(self.drones):
+            output: str = ""
+            for index,drone in enumerate(self.drones):
+                if drone in self.drones_finished:
+                    continue
+                elif isinstance(drone.position, Street):
+                    drone.next_park.occupancy += 1
+                    drone.position = drone.next_park
+                    for park, turn in drone.path:
+                        if turn == self.turns:
+                            drone.next_park = park
+                            break
+                elif isinstance(drone.position, Park):
+                    if drone.position == self.game_map.end_hub:
+                        drone.finished = True
+                        self.drones_finished.append(drone)
                         continue
-                    if drone.position == Street:
-                        drone.next_park.occupancy -= 1
-                        drone.position = drone.next_park
-                        printer(drone, turns, drone.position)
-                    drone.next_park = pathfinding.dikstra_find_path(drone.position, plan.end_hub, drone)[1]
-                    if drone.next_park is None:
-                        plan.valid = False
-                        return
-                
-
-        
+                    if drone.next_park.zone == "restricted":
+                        for street in drone.position.connections:
+                            if street.get_other_park(drone.position) == drone.next_park:
+                                    drone.position.occupancy -= 1
+                                    drone.position = street
+                                    break
+                    else:
+                        for street in drone.position.connections:
+                            if street.get_other_park(drone.position) == drone.next_park:             
+                                    drone.position.occupancy -= 1
+                                    drone.position = drone.next_park
+                                    drone.position.occupancy += 1
+                                    for park, turn in drone.path:
+                                        if turn == self.turns:
+                                            drone.next_park = park
+                                            break
+                if output != "" and index != len(self.drones) - 1:
+                    output += "  "
+                output += f"D{drone.id}-{drone.position.name}"
+            self.turns += 1
+            print(output)
     

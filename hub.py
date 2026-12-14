@@ -7,7 +7,7 @@
 #   By: adrian <adrian@student.42.fr>                +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/12/04 12:29:36 by adrian              #+#    #+#            #
-#   Updated: 2026/12/11 21:31:16 by adrian             ###   ########.fr      #
+#   Updated: 2026/12/14 19:34:02 by adrian             ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
@@ -75,10 +75,11 @@ class Park:
         free_capacity = self.capacity - reserved_by_others
         return free_capacity
     
-    def set_hubs(checker_map: list[Parser]) -> list[Park]:
+    @classmethod
+    def set_hubs(cls,checker_map: list[Parser]) -> list[Park]:
         lst_parks: list[Park] = []
         for i in range(len(checker_map)):
-            aux_hub: Park = Park(name="", coord_x=0, coord_y=0)
+            aux_hub: Park = cls(name="", coord_x=0, coord_y=0)
             if checker_map[i].thing == 'start_hub:':
                 aux_hub.start = True
                 aux_hub.name = checker_map[i].name
@@ -93,7 +94,8 @@ class Park:
                     aux_hub.name = checker_map[i].name
                     aux_hub.coord_x = checker_map[i].coord_x
                     aux_hub.coord_y = checker_map[i].coord_y
-            if checker_map[i].thing in ['start_hub:', 'end_hub:', 'hub:'] and checker_map[i].metadata:
+            if checker_map[i].thing in [
+                'start_hub:', 'end_hub:', 'hub:'] and checker_map[i].metadata:
                 for the_tuple in checker_map[i].metadata:
                     if the_tuple[0] == 'zone':
                         aux_hub.zone = the_tuple[1]
