@@ -11,7 +11,12 @@
 #                                                                             #
 # ########################################################################### #
 
-import sys
+from street import Street
+from hub import Drone
+from parser import Parser
+from rich.color import Color
+from rich.text import Text
+from rich.console import Console
 
 class Park:
     def __init__(self,
@@ -34,23 +39,7 @@ class Park:
         self.occupancy: int = 0
         self.reserved: dict[int, list[Drone]] = {}
         
-        COLOURS = {
-        "green": "\033[92m",
-        "blue": "\033[94m",
-        "red": "\033[91m",
-        "orange": "\033[38;5;208m",
-        "yellow": "\033[93m",
-        "cyan": "\033[96m",
-        "purple": "\033[38;5;93m",
-        "brown": "\033[38;5;94m",
-        "gold": "\033[38;5;220m",
-        "lime": "\033[38;5;46m",
-        "magenta": "\033[95m",
-        "reset": "\033[0m",
-        "crimson": "\033[38;2;220;20;60m",
-        "darkred": "\033[38;2;139;0;0m",
-        "violet": "\033[38;2;143;0;255m",
-    }
+
     
     def reserve_park(self, drone: Drone, turn: int) -> bool:
         if turn not in self.reserved:
@@ -76,7 +65,7 @@ class Park:
         return free_capacity
     
     @classmethod
-    def set_hubs(cls,checker_map: list[Parser]) -> list[Park]:
+    def set_hubs(cls,checker_map: list[Parser]) -> list["Park"]:
         lst_parks: list[Park] = []
         for i in range(len(checker_map)):
             aux_hub: Park = cls(name="", coord_x=0, coord_y=0)

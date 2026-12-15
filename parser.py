@@ -11,7 +11,7 @@
 #                                                                             #
 # ########################################################################### #
 
-import sys
+import sys, hub
 
 class Parser:
     def __init__(self,
@@ -50,32 +50,34 @@ class Parser:
         "white": "\033[38;2;255;255;255m",
         }
 
-    @staticmethod
-    def parser(file: list[str]) -> str:
-        if line.strip() == '':
-            yield line.strip()
-        if line[0] is ' ':
-            raise ValueError("Invalid input: line cannot start with a space")
-        line = line.strip()
-        if multiple_spaces(line):
-            raise ValueError("Invalid input: line cannot have multiple spaces between words")
-        return line
-
     
     @staticmethod
-    def multiple_spaces(line: str) -> bool:
-        prev_sapce: bool = False
-        for char in line:
-            if char == ' ':
-                if prev_sapce:
-                    return True
-                prev_sapce = True
-            else:
-                prev_sapce = False
-        return False
+    def format_line(line: str) -> str:
+        stripped: str = line.strip()
+        try:
+            if line.strip() == '':
+                raise ValueError("Invalid input: line cannot be empty")
+            if line[0] is ' ':
+                        raise ValueError("Invalid input: line cannot start with a space")
+            prev_sapce: bool = False
+            flag: bool = False
+            for char in line:
+                if char == ' ':
+                    if prev_sapce:
+                        flag = True
+                        break
+                    prev_sapce = True
+                else:
+                    prev_sapce = False
+            if flag == True:
+                raise ValueError("Invalid input: line cannot have multiple spaces between words")
+        except ValueError as e:
+            print(e)
+            sys.exit(1)
+        return line
             
     @classmethod
-    def parse_obj(line: str, i: int) -> Parser:
+    def parse_obj(cls, line: str, i: int) -> "Parser":
         before, bracket, after = line.partition('[')
         the_list: list[str] = before.split(' ')
         if bracket:
@@ -96,7 +98,7 @@ class Parser:
                 if len(the_list) > 3:
                     raise ValueError(f"Invalid input: line {i} has too many arguments for connection")
                 if len(the_list) == 3:
-                    metadata: list[tuple[str, str | int]] = parse_metadata(the_list[2])
+                    metadata: list[tuple[str, str | int]] = cls.parse_metadata(the_list[2])
                 else:
                     metadata: list[tuple[str, str | int]] = []            
                 if metadata is None:
@@ -108,7 +110,7 @@ class Parser:
                 coord_x: int = int(the_list[2])
                 coord_y: int = int(the_list[3])
                 if len(the_list) == 5:
-                    metadata: list[tuple[str, str | int]] = parse_metadata(the_list[4])
+                    metadata: list[tuple[str, str | int]] = cls.parse_metadata(the_list[4])
                 else:
                     metadata: list[tuple[str, str | int]] = []
                 if metadata is None:
@@ -119,16 +121,16 @@ class Parser:
             sys.exit(1)
 
     @classmethod
-    def circuit_map(cls, input_file: list[str]) -> list[Parser]:
+    def circuit_map(cls, input_file: list[str]) -> list["Parser"]:
         circuit: list[Parser] = []
         i: int = 0
         for line in input_file:
-            circuit.append(parse_obj(line, i))
+            circuit.append(cls.parse_obj(line, i))
             i += 1
         return circuit
 
     @classmethod
-    def check_circuit(circuit: list[Parser]) -> None:
+    def check_circuit(cls, circuit: list["Parser"]) -> None:
         try:
             for obj in circuit:
                 if obj.line == 0 and obj.ndrones == 0:
@@ -145,12 +147,12 @@ class Parser:
         except ValueError as e:
             print(e)
             sys.exit(1)
-        check_unique_name(circuit)
-        check_unique_coordinates(circuit)
-        check_unique_start_end(circuit)
+        cls.check_unique_name(circuit)
+        cls.check_unique_coordinates(circuit)
+        cls.check_unique_start_end(circuit)
 
     @classmethod
-    def parse_metadata(metadata: str) -> list[tuple[str, str | int]]:
+    def parse_metadata(cls, metadata: str) -> list[tuple[str, str | int]] | None:
         metadata_list: list[tuple[str, str | int]] = []
         aux_list: list[str] = []
         try:
@@ -174,7 +176,7 @@ class Parser:
                     raise ValueError(f"Invalid input: metadata '{key}' cannot have negative value")
                 if key == 'zone' and value not in ['normal', 'restricted', 'priority', 'blocked']:
                     raise ValueError(f"Invalid input: metadata '{key}' has invalid value '{value}'")
-                if key == 'color' and value not in COLOURS:
+                if key == 'color' and value not in cls.COLOURS:
                     value = "white"
                 metadata_list.append((key, value))
             return metadata_list
@@ -183,22 +185,24 @@ class Parser:
             sys.exit(1)
 
     @staticmethod
-    def Check_unique_name(checker_map: list[Parser]):
+    def Check_unique_name(checker_map: list["Parser"]):
         names: set[str] = set()
         for obj in checker_map:
             if obj.name in names:
                 raise ValueError(f"Invalid input: duplicate name '{obj.name}' found")
             names.add(obj.name)
+
     @staticmethod
-    def Check_unique_coordinates(checker_map: list[Parser]):
+    def Check_unique_coordinates(checker_map: list["Parser"]):
         coordinates: set[tuple[int, int]] = set()
         for obj in checker_map:
             coord = (obj.coord_x, obj.coord_y)
             if coord in coordinates:
                 raise ValueError(f"Invalid input: duplicate coordinates {coord} found")
             coordinates.add(coord)
-    @staticmethodint
-    def Check_unique_start_end(checker_map: list[Parser]):
+
+    @staticmethod
+    def Check_unique_start_end(checker_map: list["Parser"]):
         start_count = 0
         end_count = 0
         for obj in checker_map:
@@ -211,17 +215,16 @@ class Parser:
         if end_count != 1:
             raise ValueError(f"Invalid input: there must be exactly one end point, found {end_count}")
 
-    def every_rute_has_start_and_end(lst_parks, lst_streets):
-        start_hub: Park = None
-        end_hub: Park = None
+    def every_rute_has_start_and_end(lst_parks):
+        start_hub: hub.Park = None
+        end_hub: hub.Park = None
         for park in lst_parks:
             if park.start:
                 start_hub = park
             elif park.end:
                 end_hub = park
         if not start_hub or not end_hub:
-            raise ValueError("Invalid input: there must be exactly one start and one end hub")
-
-        
+            print("Invalid input: there must be exactly one start and one end hub")
+            sys.exit(1)
             
         

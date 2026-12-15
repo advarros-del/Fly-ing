@@ -11,32 +11,37 @@
 #                                                                             #
 # ########################################################################### #
 
-import parser, simulation, hub, street, objets
+from parser import Parser
+import simulation, hub, street, objets, maps
+import os
 
 def main():
     i: int = 0
     the_list: list = []
-    with open ("input.txt", "r")as file:
-        for line in parser(file):
-            the_list.append(parse_obj(line, i))
+    text = next(f for f in os.listdir() if f.endswith(".txt"))
+    with open (text, "r")as file:
+        for line in file:
+            Parser.format_line(line)
+            the_list.append(Parser.parse_obj(line, i))
             i += 1
     file.close()
-    checker_map: list[Parser] = circuit_map(the_list)
-    chek_circuit(checker_map)
-    lst_drones: list[Drone] = []
-    for i in range(checker_map[0].ndrones):
-        lst_drones.append(Drone(checker_map[0].int(name)))
-    lst_streets: list[Street] = []
-    for i in range(len(checker_map)):
-        if checker_map[i].thing == 'connection':
-            lst_streets.append(Street(checker_map[i].name, checker_map[i].line))
-    lst_parks: list[Park] = hub.Park.set_hubs(checker_map)
-    parks_dict: dict[str, Park] = {}
+    parsed_file: list[Parser] = Parser.circuit_map(the_list)
+    Parser.check_circuit(parsed_file)
+    lst_drones: list[objets.Drone] = []
+    for i in range(parsed_file[0].ndrones):
+        aux_drone: objets.Drone = objets.Drone(i)
+        lst_drones.append(aux_drone)
+    lst_streets: list[street.Street] = []
+    for i in range(len(parsed_file)):
+        if parsed_file[i].thing == 'connection':
+            lst_streets.append(street.Street(parsed_file[i].name, parsed_file[i].line))
+    lst_parks: list[hub.Park] = hub.Park.set_hubs(parsed_file)
+    parks_dict: dict[str, hub.Park] = {}
     for park in lst_parks:
         parks_dict[park.name] = park
-    lst_streets = street.Street.set_streets(checker_map, parks_dict)
-    the_map: map = set_map(lst_parks, lst_streets, parks_dict)
-    the_simulation: Simulation = simulation.Simulation(lst_drones, lst_parks, lst_streets, the_map)
+    lst_streets = street.Street.set_streets(parsed_file, parks_dict)
+    the_map: map = maps.Map.set_map(lst_parks, lst_streets, parks_dict)
+    the_simulation: simulation.Simulation = simulation.Simulation(lst_drones, lst_parks, lst_streets, the_map)
     the_simulation.run_simulation()
     
     

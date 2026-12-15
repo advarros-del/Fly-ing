@@ -13,7 +13,7 @@
 
 import sys
 class Drone:
-    def __init__(self):
+    def __init__(self, id):
         self.id = id
         self.position: Park | Street = None
         self.next_park: Park = None

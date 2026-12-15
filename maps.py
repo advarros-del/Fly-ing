@@ -11,7 +11,8 @@
 #                                                                             #
 # ########################################################################### #
 
-
+from hub import Park
+from street import Street
 class Map:
     def __init__(self, parks, streets, start_hub, end_hub):
         self.parks: list[Park] = parks
@@ -20,7 +21,7 @@ class Map:
         self.end_hub: Park = end_hub
     
     @staticmethod
-    def set_map(lst_parks: list[Park], lst_streets: list[Street], parks_dict: dict[str, Park]) -> Map:
+    def set_map(lst_parks: list[Park], lst_streets: list[Street], parks_dict: dict[str, Park]) -> "Map":
         start_hub: Park = None
         end_hub: Park = None
         for park in lst_parks:
