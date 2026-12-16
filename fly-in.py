@@ -11,18 +11,28 @@
 #                                                                             #
 # ########################################################################### #
 
-from parser import Parser
+from parse_file import Parser
 import simulation, hub, street, objets, maps
-import os
+import sys
 
 def main():
     i: int = 0
-    the_list: list = []
-    text = next(f for f in os.listdir() if f.endswith(".txt"))
+    the_list: list[str] = []
+    try:
+        if len(sys.argv) < 2:
+            raise IndexError
+        text = sys.argv[1] 
+        if not sys.argv[1].endswith(".txt"):
+            raise IndexError
+    except IndexError:
+        print("No .txt file found.")
+        return
     with open (text, "r")as file:
         for line in file:
-            Parser.format_line(line)
-            the_list.append(Parser.parse_obj(line, i))
+            line = Parser.format_line(line)
+            if line == "":
+                continue
+            the_list.append(line)
             i += 1
     file.close()
     parsed_file: list[Parser] = Parser.circuit_map(the_list)

@@ -7,12 +7,18 @@
 #   By: adrian <adrian@student.42.fr>                +#+  +:+       +#+       #
 #                                                  +#+#+#+#+#+   +#+          #
 #   Created: 2026/10/29 20:18:35 by adrian              #+#    #+#            #
-#   Updated: 2026/12/15 00:46:10 by adrian             ###   ########.fr      #
+#   Updated: 2026/12/16 12:53:12 by adrian             ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
 
-import sys, hub
+from __future__ import annotations
+import sys
+from rich.color import Color, ColorParseError
+from typing import TYPE_CHECKING
 
+if TYPE_CHECKING:
+    import hub
+    
 class Parser:
     def __init__(self,
         thing:str,
@@ -30,34 +36,14 @@ class Parser:
         self.coord_y = coord_y
         self.metadata = metadata
         self.ndrones = nb_drones
-        
-    COLOURS: dict[str, str] = {
-        "green": "\033[92m",
-        "blue": "\033[94m",
-        "red": "\033[91m",
-        "orange": "\033[38;5;208m",
-        "yellow": "\033[93m",
-        "cyan": "\033[96m",
-        "purple": "\033[38;5;93m",
-        "brown": "\033[38;5;94m",
-        "gold": "\033[38;5;220m",
-        "lime": "\033[38;5;46m",
-        "magenta": "\033[95m",
-        "reset": "\033[0m",
-        "crimson": "\033[38;2;220;20;60m",
-        "darkred": "\033[38;2;139;0;0m",
-        "violet": "\033[38;2;143;0;255m",
-        "white": "\033[38;2;255;255;255m",
-        }
-
     
     @staticmethod
     def format_line(line: str) -> str:
         stripped: str = line.strip()
         try:
             if line.strip() == '':
-                raise ValueError("Invalid input: line cannot be empty")
-            if line[0] is ' ':
+                return line
+            if line[0] == ' ':
                         raise ValueError("Invalid input: line cannot start with a space")
             prev_sapce: bool = False
             flag: bool = False
@@ -176,8 +162,11 @@ class Parser:
                     raise ValueError(f"Invalid input: metadata '{key}' cannot have negative value")
                 if key == 'zone' and value not in ['normal', 'restricted', 'priority', 'blocked']:
                     raise ValueError(f"Invalid input: metadata '{key}' has invalid value '{value}'")
-                if key == 'color' and value not in cls.COLOURS:
-                    value = "white"
+                if key == 'color':
+                    try:
+                        Color.parse(value)
+                    except ColorParseError:
+                        value = "white"
                 metadata_list.append((key, value))
             return metadata_list
         except ValueError as e:

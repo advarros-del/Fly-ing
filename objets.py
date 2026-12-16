@@ -10,8 +10,13 @@
 #   Updated: 2026/12/11 23:06:20 by adrian             ###   ########.fr      #
 #                                                                             #
 # ########################################################################### #
+from __future__ import annotations
+from typing import TYPE_CHECKING
 
-import sys
+if TYPE_CHECKING:
+    from hub import Park
+    from street import Street
+
 class Drone:
     def __init__(self, id):
         self.id = id

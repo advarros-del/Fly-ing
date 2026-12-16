@@ -11,8 +11,12 @@
 #                                                                             #
 # ########################################################################### #
 
-from hub import Park
-from street import Street
+from __future__ import annotations
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from hub import Park
+    from street import Street
 class Map:
     def __init__(self, parks, streets, start_hub, end_hub):
         self.parks: list[Park] = parks

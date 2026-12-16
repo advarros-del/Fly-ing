@@ -4,7 +4,7 @@ PYTHON = $(VENV)/bin/python3
 MYPY = $(VENV)/bin/mypy
 FLAKE8 = $(VENV)/bin/flake8
 PIP = $(VENV)/bin/pip
-CONFIG_FILE=config.txt
+MAP ?= 
 #----- Targets -----
 .PHONY: help, install, lint, run, debug, clean, build, clean_build
 
@@ -33,18 +33,17 @@ lint:
 
 run: install
 	@echo "Executing program"
-	$(PYTHON) fly-in.py $(CONFIG_FILE)
+	$(PYTHON) fly-in.py "$(MAP)"
 
 debug:
 	@echo "Debug"
-	$(PYTHON) -m pdb fly-in.py $(CONFIG_FILE)
+	$(PYTHON) -m pdb fly-in.py 
 
 clean:
 	rm -rf __pycache__
 	rm -rf $(VENV)
 
 clean_build:
-	rm -r maze_generator.egg-info
 	rm -r dist
 
 build:

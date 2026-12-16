@@ -11,6 +11,11 @@
 #                                                                             #
 # ########################################################################### #
 
+
+from objets import Drone
+from hub import Park
+from street import Street
+from maps import Map 
 class Simulation:
     def __init__(self,
     drones: list[Drone], 
@@ -39,7 +44,7 @@ class Simulation:
             return 2
     
     def dijkstra_thing(
-        self, turn: int, start_hub: Park, end_hub: Park, drone: Drone) -> Optional[list[tuple[Park, int]]]:
+        self, turn: int, start_hub: Park, end_hub: Park, drone: Drone) -> list[tuple[Park, int]] | None:
         queue = [(0, start_hub, turn)]
         initial_state: tuple[Park, int] = (start_hub, turn)
         parent: dict[tuple[Park, int], tuple[Park, int] | None] = {initial_state: None}
@@ -63,7 +68,7 @@ class Simulation:
                 if current.is_there_capacity(wait_turn, drone) > 0:
                     if (
                         wait_state not in cost_to_node
-                        or current_cost + 1 < cost_to_node[wait_state] 
+                        or current_cost + 1 < cost_to_node[wait_state]
                         or current_cost + 1 == cost_to_node[wait_state]
                         and priority_counter[current_state] > priority_counter[wait_state] 
                     ):

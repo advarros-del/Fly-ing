@@ -11,13 +11,16 @@
 #                                                                             #
 # ########################################################################### #
 
+from __future__ import annotations
 from street import Street
-from hub import Drone
-from parser import Parser
+from parse_file import Parser
 from rich.color import Color
 from rich.text import Text
 from rich.console import Console
+from typing import TYPE_CHECKING
 
+if TYPE_CHECKING:
+    from objets import Drone
 class Park:
     def __init__(self,
         name: str,
